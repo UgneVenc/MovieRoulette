@@ -1,0 +1,1222 @@
+
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>MovieRoulette</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      color: #243047;
+      margin: 0;
+    }
+
+    header {
+      background: #202c43;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 15px;
+    }
+
+    section {
+      background: white;
+      border: 1px solid #dfe3eb;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 15px;
+    }
+
+    h2 {
+      font-size: 19px;
+      margin-top: 0;
+    }
+
+    .row {
+      display: flex;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 14px;
+    }
+
+    input, select {
+      padding: 9px;
+      border: 1px solid #bac2cf;
+      border-radius: 5px;
+      font: inherit;
+      max-width: 100%;
+    }
+
+    input[type="number"] {
+      width: 100px;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 5px;
+      background: #2563eb;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #e8edf4;
+      color: #243047;
+    }
+
+    button:hover {
+      filter: brightness(0.94);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    #genres {
+      display: grid;
+      grid-template-columns:
+                repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    #genres label {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    #state {
+      padding: 12px;
+      background: #eef2f8;
+      border-radius: 5px;
+    }
+
+    .good {
+      color: #15803d;
+    }
+
+    .bad {
+      color: #b91c1c;
+    }
+
+    .movie {
+      background: #f5f7fb;
+      border-left: 4px solid #2563eb;
+      border-radius: 5px;
+      padding: 15px;
+      margin: 12px 0;
+    }
+
+    .movie h3 {
+      margin: 0 0 8px;
+    }
+
+    .movie p {
+      margin: 6px 0;
+    }
+
+    .hint {
+      color: #657185;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    pre {
+      background: #202c43;
+      color: #e5e7eb;
+      padding: 15px;
+      border-radius: 5px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 400px;
+      overflow: auto;
+    }
+
+    summary {
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    #catalogPanel {
+      background: #f5f7fb;
+      border: 1px solid #dfe3eb;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+
+    #catalogList {
+      background: white;
+      color: #243047;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      max-height: 450px;
+      overflow-y: auto;
+      border: 1px solid #dfe3eb;
+    }
+
+    #catalogPageInfo {
+      padding: 0 10px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎬 MovieRoulette</h1>
+  <p>Filmų rekomendavimo sistema</p>
+</header>
+
+<main>
+
+  <!-- PRISIJUNGIMAS -->
+
+  <section>
+    <h2>1. Prisijungimas</h2>
+
+    <div class="row">
+      <label>
+        Naudotojas
+        <input id="username"
+               value="orgA_admin"
+               autocomplete="username">
+      </label>
+
+      <label>
+        Slaptažodis
+        <input id="password"
+               type="password"
+               autocomplete="current-password">
+      </label>
+
+      <button onclick="login()">Prisijungti</button>
+
+      <button class="secondary" onclick="logout()">
+        Atsijungti
+      </button>
+    </div>
+
+    <div id="state">Neprisijungta</div>
+
+    <div class="row">
+      <label>
+        Organizacijos ID
+        <input id="orgId" type="number" min="1">
+      </label>
+    </div>
+
+    <p class="hint">
+      Paskyros: orgA_admin, orgA_member,
+      orgB_admin, orgB_member.
+      Organizacijos ID galima pakeisti
+      prieigos teisių demonstravimui.
+    </p>
+  </section>
+
+  <!-- INDIVIDUALIOS REKOMENDACIJOS -->
+
+  <section>
+    <h2>2. Filmų pasirinkimas</h2>
+
+    <button id="catalogButton" onclick="toggleCatalog()">
+      Rodyti filmų katalogą
+    </button>
+
+    <div id="catalogPanel" hidden>
+
+      <p id="catalogCount"></p>
+
+      <pre id="catalogList"></pre>
+
+      <div class="row">
+
+        <button id="previousPage"
+                class="secondary"
+                onclick="loadCatalog(catalogPage - 1)">
+          ← Ankstesnis
+        </button>
+
+        <strong id="catalogPageInfo"></strong>
+
+        <button id="nextPage"
+                class="secondary"
+                onclick="loadCatalog(catalogPage + 1)">
+          Kitas →
+        </button>
+
+      </div>
+
+    </div>
+
+    <strong>Pasirink mėgstamus žanrus:</strong>
+
+    <div id="genres"></div>
+
+    <div class="row">
+      <label>
+        Nuotaika
+        <select id="mood">
+          <option>Linksma</option>
+          <option>Įtempta</option>
+          <option>Rami</option>
+          <option>Liūdna</option>
+          <option>Romantiška</option>
+        </select>
+      </label>
+
+      <label>
+        Maksimali trukmė (min.)
+        <input id="duration" type="number"
+               min="1" max="600" value="180">
+      </label>
+
+      <label>
+        Mėgstamų filmų ID (neprivaloma)
+        <input id="similarMovies"
+               placeholder="Pvz. 1, 5, 12">
+      </label>
+    </div>
+
+    <div class="row">
+      <button onclick="individual()">
+        TOP 3 filmai
+      </button>
+
+      <button class="secondary"
+              onclick="individualExplain()">
+        Rodyti balus
+      </button>
+
+      <button class="secondary"
+              onclick="individualRoulette()">
+        🎲 Filmų ruletė
+      </button>
+    </div>
+  </section>
+
+  <!-- GRUPĖS KAMBARIAI -->
+
+  <section>
+    <h2>3. Grupės kambarys</h2>
+
+    <div class="row">
+      <button onclick="createRoom()">
+        Sukurti kambarį
+      </button>
+
+      <label>
+        Kambario kodas
+        <input id="roomCode"
+               maxlength="5"
+               placeholder="ABCDE"
+               style="text-transform: uppercase">
+      </label>
+
+      <button onclick="joinRoom()">
+        Prisijungti
+      </button>
+
+      <button class="secondary" onclick="getRoom()">
+        Atnaujinti kambario būseną
+      </button>
+    </div>
+
+    <label>
+      Mano dalyvio ID
+      <input id="participantId" readonly>
+    </label>
+
+    <div id="roomInfo"></div>
+
+    <div class="row">
+      <button onclick="setReady(true)">
+        Pasiruošęs
+      </button>
+
+      <button class="secondary"
+              onclick="setReady(false)">
+        Nepasiruošęs
+      </button>
+
+      <button onclick="savePrefs()">
+        Išsaugoti mano pageidavimus
+      </button>
+    </div>
+
+    <div class="row">
+      <button onclick="groupRecommendations()">
+        Grupės TOP 3
+      </button>
+
+      <button class="secondary"
+              onclick="groupExplain()">
+        Grupės balai
+      </button>
+
+      <button class="secondary"
+              onclick="groupRoulette()">
+        🎲 Grupės ruletė
+      </button>
+
+      <button class="secondary"
+              onclick="leaveRoom()">
+        Išeiti iš kambario
+      </button>
+    </div>
+
+    <p class="hint">
+      Kambaryje turi būti bent du dalyviai.
+      Visi pažymi, kad yra pasiruošę, ir tuomet
+      išsaugo savo filmų pageidavimus.
+      Pageidavimai pasirenkami 2 skiltyje.
+    </p>
+  </section>
+
+  <!-- ORGANIZACIJOS NUSTATYMAI -->
+
+  <section>
+    <h2>4. Organizacijos nustatymai</h2>
+
+    <div class="row">
+      <label>
+        Žanro balai
+        <input id="genrePoints"
+               type="number"
+               min="0" max="10" value="2">
+      </label>
+
+      <label>
+        Nuotaikos balai
+        <input id="moodPoints"
+               type="number"
+               min="0" max="10" value="3">
+      </label>
+    </div>
+
+    <div class="row">
+      <button onclick="getSettings()">
+        Peržiūrėti nustatymus
+      </button>
+
+      <button onclick="putSettings()">
+        Išsaugoti (ADMIN)
+      </button>
+    </div>
+
+    <p class="hint">
+      ADMIN gali skaityti ir keisti nustatymus.
+      MEMBER gali tik skaityti.
+      Teises tikrina Java serveris.
+    </p>
+  </section>
+
+  <!-- REZULTATAI -->
+
+  <section>
+    <h2>5. Rezultatai</h2>
+
+    <p id="status" role="status">
+      Pirmiausia prisijunk.
+    </p>
+
+    <div id="movieResults"></div>
+
+    <details>
+      <summary>Techninis API atsakymas (JSON)</summary>
+      <pre id="result"></pre>
+    </details>
+  </section>
+
+</main>
+
+<script>
+
+  // Prisijungimo duomenys saugomi tik puslapio atmintyje.
+  let credentials = null;
+
+  const el = id => document.getElementById(id);
+
+  const genres = [
+    'Veiksmo', 'Komedija', 'Drama',
+    'Siaubo', 'Fantastika',
+    'Mokslinė fantastika', 'Trileris',
+    'Romantinis', 'Nuotykių',
+    'Animacija', 'Kriminalinis',
+    'Detektyvinis', 'Dokumentinis',
+    'Istorinis', 'Miuziklas', 'Šeimos'
+  ];
+
+  // Sukuriami žanrų pasirinkimai.
+
+  genres.forEach(genre => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+
+    input.type = 'checkbox';
+    input.value = genre;
+    input.checked = genre === 'Komedija';
+
+    label.append(input, genre);
+    el('genres').appendChild(label);
+  });
+
+  // HTTP Basic autentifikacija.
+
+  function tokenFor(user, pass) {
+    const bytes = new TextEncoder()
+            .encode(user + ':' + pass);
+
+    let raw = '';
+
+    for (const byte of bytes) {
+      raw += String.fromCharCode(byte);
+    }
+
+    return btoa(raw);
+  }
+
+  // Bendra REST API užklausų funkcija.
+
+  async function request(
+          path,
+          method = 'GET',
+          body = undefined,
+          temporary = null
+  ) {
+    const auth = temporary ?? credentials;
+
+    if (!auth) {
+      throw new Error('Pirmiausia prisijunk.');
+    }
+
+    const headers = {
+      'Authorization':
+              'Basic ' + tokenFor(auth.user, auth.pass),
+      'X-Requested-With': 'XMLHttpRequest'
+    };
+
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const response = await fetch(path, {
+      method,
+      headers,
+      body: body !== undefined
+              ? JSON.stringify(body)
+              : undefined,
+      cache: 'no-store'
+    });
+
+    const text = await response.text();
+
+    let data;
+
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = text;
+    }
+
+    if (!response.ok) {
+
+      const messages = {
+        400: 'Neteisingi duomenys.',
+        401: 'Neteisingas vardas arba slaptažodis.',
+        403: 'Neturi teisės atlikti šio veiksmo.',
+        404: 'Duomenys nerasti.',
+        409: 'Veiksmas šiuo metu negalimas.'
+      };
+
+      const message = messages[response.status]
+              || response.statusText;
+
+      const details = data && typeof data === 'object'
+              ? data.message || ''
+              : '';
+
+      throw new Error(
+              'HTTP ' + response.status +
+              ' – ' + message +
+              (details ? ' ' + details : '')
+      );
+    }
+
+    return data;
+  }
+
+  // Bendras veiksmų ir klaidų valdymas.
+
+  async function run(label, action) {
+
+    const buttons = document.querySelectorAll('button');
+
+    buttons.forEach(button => button.disabled = true);
+
+    el('status').textContent = 'Vykdoma...';
+    el('status').className = '';
+    el('movieResults').replaceChildren();
+
+    try {
+      const data = await action();
+
+      el('status').textContent = label;
+      el('status').className = 'good';
+
+      el('result').textContent =
+              typeof data === 'string'
+                      ? data
+                      : JSON.stringify(data, null, 2);
+
+      render(data);
+
+      return data;
+
+    } catch (error) {
+
+      el('status').textContent = error.message;
+      el('status').className = 'bad';
+      el('result').textContent = error.message;
+
+      return null;
+
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  }
+
+  // Prisijungimas.
+
+  function login() {
+    return run('Prisijungta sėkmingai', async () => {
+
+      const user = el('username').value.trim();
+      const pass = el('password').value;
+
+      clearSession();
+
+      if (!user || !pass) {
+        throw new Error(
+                'Įvesk naudotoją ir slaptažodį.'
+        );
+      }
+
+      const temporary = { user, pass };
+
+      const data = await request(
+              '/api/auth/me',
+              'GET',
+              undefined,
+              temporary
+      );
+
+      if (!data.organizations?.length) {
+        throw new Error(
+                'Naudotojas neturi organizacijos.'
+        );
+      }
+
+      credentials = temporary;
+
+      const membership = data.organizations[0];
+
+      el('orgId').value = membership.organizationId;
+
+      el('state').textContent =
+              data.username + ' | ' +
+              membership.organizationName + ' | ' +
+              membership.role;
+
+      el('state').className = 'good';
+
+      return data;
+    });
+  }
+
+  function clearSession() {
+    credentials = null;
+
+    el('password').value = '';
+    el('orgId').value = '';
+    el('roomCode').value = '';
+    el('participantId').value = '';
+    el('roomInfo').replaceChildren();
+    el('movieResults').replaceChildren();
+    el('catalogCount').textContent = '';
+    el('genrePoints').value = 2;
+    el('moodPoints').value = 3;
+    el('result').textContent = '';
+
+    el('state').textContent = 'Neprisijungta';
+    el('state').className = '';
+
+    el('catalogPanel').hidden = true;
+    el('catalogList').textContent = '';
+    el('catalogPageInfo').textContent = '';
+
+    el('catalogButton').textContent =
+            'Rodyti filmų katalogą';
+
+    catalogPage = 1;
+    catalogTotalPages = 1;
+  }
+
+  function logout() {
+    clearSession();
+    el('status').textContent = 'Atsijungta.';
+    el('status').className = 'good';
+  }
+
+  // Įvesties tikrinimas.
+
+  function organization() {
+    const id = Number(el('orgId').value);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+      throw new Error('Neteisingas organizacijos ID.');
+    }
+
+    return id;
+  }
+
+  function roomCode() {
+    const code = el('roomCode')
+            .value.trim().toUpperCase();
+
+    if (!/^[A-Z]{5}$/.test(code)) {
+      throw new Error(
+              'Kambario kodas turi būti 5 raidės.'
+      );
+    }
+
+    return code;
+  }
+
+  function participantId() {
+    const id = el('participantId').value;
+
+    if (!id) {
+      throw new Error(
+              'Pirma prisijunk prie kambario.'
+      );
+    }
+
+    return id;
+  }
+
+  function prefs() {
+
+    const selected = Array.from(
+            document.querySelectorAll(
+                    '#genres input:checked'
+            )
+    ).map(input => input.value);
+
+    const duration = Number(el('duration').value);
+
+    if (!selected.length) {
+      throw new Error(
+              'Pasirink bent vieną žanrą.'
+      );
+    }
+
+    if (!Number.isInteger(duration) ||
+            duration < 1 || duration > 600) {
+
+      throw new Error(
+              'Trukmė turi būti nuo 1 iki 600 min.'
+      );
+    }
+
+    const similarMovieIds = el('similarMovies')
+            .value.split(',')
+            .map(value => value.trim())
+            .filter(Boolean)
+            .map(Number);
+
+    if (similarMovieIds.some(
+            id => !Number.isSafeInteger(id) || id <= 0
+    )) {
+      throw new Error('Neteisingi filmų ID.');
+    }
+
+    return {
+      genres: selected,
+      mood: el('mood').value,
+      maxDuration: duration,
+      similarMovieIds: similarMovieIds
+    };
+  }
+
+  // Filmų katalogas.
+
+  let catalogPage = 1;
+  let catalogTotalPages = 1;
+  let catalogLoading = false;
+
+  // Atidaro arba paslepia filmų katalogą.
+  function toggleCatalog() {
+
+    const panel = el('catalogPanel');
+
+    if (!panel.hidden) {
+      panel.hidden = true;
+
+      el('catalogButton').textContent =
+              'Rodyti filmų katalogą';
+
+      return;
+    }
+
+    panel.hidden = false;
+
+    el('catalogButton').textContent =
+            'Paslėpti filmų katalogą';
+
+    loadCatalog(1, true);
+  }
+
+  // Nuskaito pasirinktą filmų puslapį.
+  async function loadCatalog(page, refreshCount = false) {
+
+    if (catalogLoading) return;
+
+    if (!credentials) {
+      el('catalogList').textContent =
+              'Pirmiausia prisijunk.';
+      return;
+    }
+
+    if (!refreshCount &&
+            (page < 1 || page > catalogTotalPages)) {
+      return;
+    }
+
+    const currentAuth = credentials;
+
+    catalogLoading = true;
+
+    el('previousPage').disabled = true;
+    el('nextPage').disabled = true;
+
+    el('catalogList').textContent =
+            'Kraunamas filmų katalogas...';
+
+    try {
+
+      // Nuskaitomas bendras filmų skaičius.
+      if (refreshCount) {
+
+        const count = await request(
+                '/api/v2/catalog/count'
+        );
+
+        if (credentials !== currentAuth) return;
+
+        catalogTotalPages = Math.max(
+                1,
+                Math.ceil(count.movies / 10)
+        );
+
+        el('catalogCount').textContent =
+                'Iš viso filmų: ' + count.movies;
+      }
+
+      // Gaunama 10 filmų iš esamo Java API.
+      const data = await request(
+              '/api/movies?page=' + page
+      );
+
+      if (credentials !== currentAuth) return;
+
+      catalogPage = page;
+
+      el('catalogList').textContent = data;
+
+      el('catalogList').scrollTop = 0;
+
+      el('catalogPageInfo').textContent =
+              catalogPage + ' / ' + catalogTotalPages;
+
+    } catch (error) {
+
+      if (credentials === currentAuth) {
+        el('catalogList').textContent = error.message;
+      }
+
+    } finally {
+
+      catalogLoading = false;
+
+      el('previousPage').disabled =
+              catalogPage <= 1;
+
+      el('nextPage').disabled =
+              catalogPage >= catalogTotalPages;
+    }
+  }
+
+  // Individualios rekomendacijos.
+
+  function individual() {
+    return run('Individualus TOP 3', () => request(
+            '/api/v2/recommendations/individual' +
+            '?organizationId=' + organization(),
+            'POST',
+            prefs()
+    ));
+  }
+
+  function individualExplain() {
+    return run('Individualių rekomendacijų balai', () =>
+            request(
+                    '/api/v2/recommendations/individual/explain' +
+                    '?organizationId=' + organization(),
+                    'POST',
+                    prefs()
+            )
+    );
+  }
+
+  function individualRoulette() {
+    return run('Ruletės pasirinktas filmas', () =>
+            request(
+                    '/api/v2/recommendations/individual/MovieRoulette' +
+                    '?organizationId=' + organization(),
+                    'POST',
+                    prefs()
+            )
+    );
+  }
+
+  // Grupės kambariai.
+
+  function createRoom() {
+    return run('Kambarys sukurtas', async () => {
+
+      const room = await request(
+              '/api/v2/rooms?organizationId=' + organization(),
+              'POST'
+      );
+
+      el('roomCode').value = room.code;
+      el('participantId').value = room.participantId;
+
+      return request('/api/v2/rooms/' + room.code);
+    });
+  }
+
+  function joinRoom() {
+    return run('Prisijungta prie kambario', async () => {
+
+      const room = await request(
+              '/api/v2/rooms/' + roomCode() + '/join',
+              'POST'
+      );
+
+      el('roomCode').value = room.code;
+      el('participantId').value = room.participantId;
+
+      return request('/api/v2/rooms/' + room.code);
+    });
+  }
+
+  function getRoom() {
+    return run('Kambario būsena atnaujinta', () =>
+            request('/api/v2/rooms/' + roomCode())
+    );
+  }
+
+  function setReady(ready) {
+    return run('Pasiruošimo būsena pakeista', () =>
+            request(
+                    '/api/v2/rooms/' + roomCode() +
+                    '/participants/' + participantId() +
+                    '/ready?ready=' + ready,
+                    'PUT'
+            )
+    );
+  }
+
+  function savePrefs() {
+    return run('Pageidavimai išsaugoti', () =>
+            request(
+                    '/api/v2/rooms/' + roomCode() +
+                    '/participants/' + participantId() +
+                    '/preferences',
+                    'POST',
+                    prefs()
+            )
+    );
+  }
+
+  function leaveRoom() {
+    return run('Išėjai iš kambario', async () => {
+
+      await request(
+              '/api/v2/rooms/' + roomCode() +
+              '/participants/' + participantId(),
+              'DELETE'
+      );
+
+      el('roomCode').value = '';
+      el('participantId').value = '';
+      el('roomInfo').replaceChildren();
+
+      return 'Kambarys paliktas.';
+    });
+  }
+
+  // Grupinės rekomendacijos.
+  function groupRoulette() {
+    return run('Bendras grupės filmas', () =>
+            request(
+                    '/api/v2/rooms/' + roomCode() +
+                    '/recommendations/MovieRoulette',
+                    'POST'
+            )
+    );
+  }
+
+  function groupExplain() {
+    return run('Grupės rekomendacijų balai', () =>
+            request(
+                    '/api/v2/rooms/' + roomCode() +
+                    '/recommendations/explain'
+            )
+    );
+  }
+
+  // Organizacijos nustatymai.
+
+  function getSettings() {
+    return run('Organizacijos nustatymai gauti', async () => {
+
+      const data = await request(
+              '/api/organizations/' +
+              organization() + '/settings'
+      );
+
+      el('genrePoints').value = data.genrePoints;
+      el('moodPoints').value = data.moodPoints;
+
+      return data;
+    });
+  }
+
+  function putSettings() {
+    return run('Nustatymai pakeisti', () => {
+
+      const genrePoints = Number(el('genrePoints').value);
+      const moodPoints = Number(el('moodPoints').value);
+
+      if ([genrePoints, moodPoints].some(
+              value => !Number.isInteger(value) ||
+                      value < 0 || value > 10
+      )) {
+        throw new Error(
+                'Balai turi būti nuo 0 iki 10.'
+        );
+      }
+
+      return request(
+              '/api/organizations/' +
+              organization() + '/settings',
+              'PUT',
+              { genrePoints, moodPoints }
+      );
+    });
+  }
+
+  // Rezultatų atvaizdavimas.
+
+  function addText(container, tag, content) {
+    const element = document.createElement(tag);
+
+    element.textContent = content;
+
+    container.appendChild(element);
+  }
+
+  function groupRecommendations() {
+    return run('Grupės TOP 3 filmai', () =>
+            request(
+                    '/api/v2/rooms/' + roomCode() +
+                    '/recommendations',
+                    'GET'
+            )
+    );
+  }
+
+  function render(data) {
+
+    if (!data) return;
+
+    const container = el('movieResults');
+
+    // Kambario dalyvių atvaizdavimas.
+
+    if (Array.isArray(data.participants)) {
+
+      const room = el('roomInfo');
+      room.replaceChildren();
+
+      addText(room, 'h3', 'Kambarys: ' + data.code);
+
+      addText(
+              room,
+              'p',
+              'Dalyvių skaičius: ' + data.participants.length
+      );
+
+      data.participants.forEach(participant => {
+
+        addText(
+                room,
+                'p',
+                participant.displayName +
+                (participant.creator ? ' (kūrėjas)' : '') +
+                (participant.ready
+                        ? ' | ✓ Pasiruošęs'
+                        : ' | Nepasiruošęs') +
+                (participant.preferencesSubmitted
+                        ? ' | ✓ Pageidavimai pateikti'
+                        : ' | Pageidavimų nėra')
+        );
+      });
+
+      addText(
+              room,
+              'p',
+              data.preferencesOpen
+                      ? 'Galima pateikti pageidavimus.'
+                      : 'Laukiama, kol visi pasiruoš.'
+      );
+    }
+
+    // Organizacijos balų atvaizdavimas.
+
+    if (data.genrePoints !== undefined) {
+
+      addText(
+              container,
+              'p',
+              'Organizacija: ' + data.organizationId +
+              ' | Žanro balai: ' + data.genrePoints +
+              ' | Nuotaikos balai: ' + data.moodPoints
+      );
+    }
+
+    // Filmų atvaizdavimas.
+
+    let movies = null;
+
+    if (Array.isArray(data)) {
+      movies = data;
+
+    } else if (Array.isArray(data.movies)) {
+      movies = data.movies;
+
+    } else if (data.title) {
+      movies = [data];
+    }
+
+    if (movies === null) return;
+
+    if (movies.length === 0) {
+      addText(container, 'p', 'Filmų nerasta.');
+      return;
+    }
+
+    movies.forEach((movie, index) => {
+
+      const card = document.createElement('article');
+      card.className = 'movie';
+
+      addText(
+              card,
+              'h3',
+              (index + 1) + '. ' + movie.title
+      );
+
+      addText(
+              card,
+              'p',
+              'Filmo ID: ' + (movie.id ?? movie.movieId)
+      );
+
+      if (movie.durationMinutes !== undefined) {
+        addText(
+                card,
+                'p',
+                'Trukmė: ' + movie.durationMinutes + ' min.'
+        );
+      }
+
+      if (movie.mood) {
+        addText(card, 'p', 'Nuotaika: ' + movie.mood);
+      }
+
+      if (Array.isArray(movie.genres)) {
+        addText(
+                card,
+                'p',
+                'Žanrai: ' +
+                movie.genres.map(
+                        genre => genre.name ?? genre
+                ).join(', ')
+        );
+      }
+
+      if (movie.description) {
+        addText(card, 'p', movie.description);
+      }
+
+      if (movie.score !== undefined) {
+        addText(
+                card,
+                'strong',
+                'Rekomendacijos balai: ' + movie.score
+        );
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+</script>
+
+</body>
+</html>

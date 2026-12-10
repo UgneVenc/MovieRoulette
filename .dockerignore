@@ -1,0 +1,10 @@
+target/
+.git/
+.idea/
+*.iml
+.env
+*.zip
+*.log
+README*.md
+scripts/
+docs/

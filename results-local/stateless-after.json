@@ -1,0 +1,72 @@
+﻿{
+    "recommendations":  {
+                            "organizationId":  1,
+                            "genrePoints":  2,
+                            "moodPoints":  3,
+                            "movies":  [
+                                           {
+                                               "movieId":  264,
+                                               "title":  "Men in Black II",
+                                               "score":  7,
+                                               "durationMinutes":  88
+                                           },
+                                           {
+                                               "movieId":  617,
+                                               "title":  "Shark Tale",
+                                               "score":  7,
+                                               "durationMinutes":  90
+                                           },
+                                           {
+                                               "movieId":  144,
+                                               "title":  "Brave",
+                                               "score":  7,
+                                               "durationMinutes":  93
+                                           }
+                                       ]
+                        },
+    "room":  {
+                 "code":  "KVGQD",
+                 "preferencesOpen":  true,
+                 "participants":  [
+                                      {
+                                          "id":  "572f2f0b-6fcb-40d3-8b4b-d4ca65d57687",
+                                          "displayName":  "orgA_member",
+                                          "creator":  false,
+                                          "ready":  true,
+                                          "preferencesSubmitted":  true
+                                      },
+                                      {
+                                          "id":  "68651ec2-7001-49ed-b442-76dc2eff10ca",
+                                          "displayName":  "orgA_admin",
+                                          "creator":  true,
+                                          "ready":  true,
+                                          "preferencesSubmitted":  true
+                                      }
+                                  ]
+             },
+    "selectedMovie":  {
+                          "title":  "Shark Tale",
+                          "durationMinutes":  90,
+                          "mood":  "Linksma",
+                          "description":  "Oscar is a small fish whose big aspirations often get him into trouble. Meanwhile, Lenny is a great white shark with a surprising secret that no sea creature would guess: He\u0027s a vegetarian. When a lie turns Oscar into an improbable hero...",
+                          "genres":  [
+                                         {
+                                             "name":  "Komedija",
+                                             "id":  2
+                                         },
+                                         {
+                                             "name":  "Å eimos",
+                                             "id":  16
+                                         },
+                                         {
+                                             "name":  "Veiksmo",
+                                             "id":  1
+                                         },
+                                         {
+                                             "name":  "Animacija",
+                                             "id":  10
+                                         }
+                                     ],
+                          "id":  617
+                      }
+}

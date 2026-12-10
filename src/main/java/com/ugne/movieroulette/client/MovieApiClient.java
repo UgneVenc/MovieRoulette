@@ -12,35 +12,92 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Base64;
 import com.ugne.movieroulette.room.RoomDtos;
 
 
 public class MovieApiClient {
 
-    private static final String BASE_URL = "http://localhost:8080";
+    private static final String BASE_URL = System.getenv().getOrDefault("MOVIE_API_BASE_URL", "http://localhost:8080");
 
     private final HttpClient client = HttpClient.newHttpClient();
 
+
+    // Visoms API uzklausoms naudojama ta pati HTTP Basic antraste.
+    private final String authorizationHeader;
+
+    // Paliekamas senas konstruktorius testams ir esamiems klases iskvietimams.
+    // Testams kredencialus galima perduoti aplinkos kintamaisiais.
+    public MovieApiClient() {
+        this(System.getenv("MOVIE_CLIENT_USERNAME"),
+                System.getenv("MOVIE_CLIENT_PASSWORD"));
+    }
+
+    public MovieApiClient(String username, String password) {
+        if (username == null || username.isBlank()
+                || password == null || password.isBlank()) {
+            this.authorizationHeader = null;
+        } else {
+            String credentials = username + ":" + password;
+            this.authorizationHeader = "Basic " + Base64.getEncoder()
+                    .encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private HttpRequest.Builder authorizedBuilder() {
+        HttpRequest.Builder builder = HttpRequest.newBuilder();
+        if (authorizationHeader != null) {
+            builder.header("Authorization", authorizationHeader);
+        }
+        return builder;
+    }
+
+    public boolean authenticate() {
+        try {
+            HttpRequest request = authorizedBuilder()
+                    .uri(URI.create(BASE_URL + "/api/auth/me"))
+                    .timeout(Duration.ofSeconds(5))
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = client.send(
+                    request,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+            );
+
+            if (response.statusCode() == 200) {
+                return true;
+            }
+            if (response.statusCode() == 401) {
+                System.out.println("Neteisingas prisijungimo vardas arba slaptazodis.");
+            } else {
+                System.out.println("Prisijungimo klaida. HTTP: " + response.statusCode());
+            }
+            return false;
+        } catch (Exception e) {
+            System.out.println("Nepavyko susisiekti su serveriu: " + e.getMessage());
+            return false;
+        }
+    }
 
     private final JsonMapper roomMapper =
             JsonMapper.builder().build();
 
     public RoomDtos.JoinResponse createRoom() {
-        return sendRoomRequest("/api/rooms", "POST", RoomDtos.JoinResponse.class);
+        return sendRoomRequest("/api/v2/rooms", "POST", RoomDtos.JoinResponse.class);
     }
 
     public RoomDtos.JoinResponse joinRoom(String code) {
-        return sendRoomRequest("/api/rooms/" + code + "/join", "POST", RoomDtos.JoinResponse.class);
+        return sendRoomRequest("/api/v2/rooms/" + code + "/join", "POST", RoomDtos.JoinResponse.class);
     }
 
     public RoomDtos.RoomView getRoom(String code) {
-        return sendRoomRequest("/api/rooms/" + code, "GET", RoomDtos.RoomView.class);
+        return sendRoomRequest("/api/v2/rooms/" + code, "GET", RoomDtos.RoomView.class);
     }
 
     public RoomDtos.RoomView updateReady(String code, String participantId, boolean ready) {
-        String path = "/api/rooms/" + code
+        String path = "/api/v2/rooms/" + code
                 + "/participants/" + participantId
                 + "/ready?ready=" + ready;
 
@@ -49,7 +106,7 @@ public class MovieApiClient {
 
     private <T> T sendRoomRequest(String path, String method, Class<T> responseType) {
         try {
-            HttpRequest.Builder builder = HttpRequest.newBuilder()
+            HttpRequest.Builder builder = authorizedBuilder()
                     .uri(URI.create(BASE_URL + path))
                     .timeout(Duration.ofSeconds(5));
 
@@ -98,7 +155,7 @@ public class MovieApiClient {
     public boolean isServerRunning() {
 
         try {
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = authorizedBuilder()
                     .uri(URI.create(BASE_URL + "/api/status"))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
@@ -119,7 +176,7 @@ public class MovieApiClient {
     public MoviePage getMovies(int page) {
 
         try {
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = authorizedBuilder()
                     .uri(URI.create(BASE_URL + "/api/movies?page=" + page))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
@@ -157,7 +214,7 @@ public class MovieApiClient {
         try {
             String encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = authorizedBuilder()
                     .uri(URI.create(BASE_URL + "/api/movies/search?title=" + encodedTitle))
                     .timeout(Duration.ofSeconds(5))
                     .GET()
@@ -190,9 +247,9 @@ public class MovieApiClient {
 
         try {
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = authorizedBuilder()
                     .uri(URI.create(
-                            BASE_URL + "/api/rooms/" + code
+                            BASE_URL + "/api/v2/rooms/" + code
                                     + "/participants/" + participantId
                     ))
                     .timeout(Duration.ofSeconds(5))
@@ -238,9 +295,9 @@ public class MovieApiClient {
 
             String json = mapper.writeValueAsString(preferences);
 
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = authorizedBuilder()
                     .uri(URI.create(
-                            BASE_URL + "/api/rooms/" + code
+                            BASE_URL + "/api/v2/rooms/" + code
                                     + "/participants/" + participantId
                                     + "/preferences"
                     ))
@@ -289,8 +346,8 @@ public class MovieApiClient {
 
         try {
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + "/api/rooms/"
+            HttpRequest request = authorizedBuilder()
+                    .uri(URI.create(BASE_URL + "/api/v2/rooms/"
                                     + roomCode
                                     + "/recommendations"))
                     .timeout(Duration.ofSeconds(10))
@@ -326,8 +383,8 @@ public class MovieApiClient {
 
             String json = mapper.writeValueAsString(preferences);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + "/api/recommendations/individual"))
+            HttpRequest request = authorizedBuilder()
+                    .uri(URI.create(BASE_URL + "/api/v2/recommendations/individual"))
                     .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
@@ -360,8 +417,8 @@ public class MovieApiClient {
 
             String json = mapper.writeValueAsString(preferences);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + "/api/recommendations/individual/MovieRoulette"))
+            HttpRequest request = authorizedBuilder()
+                    .uri(URI.create(BASE_URL + "/api/v2/recommendations/individual/MovieRoulette"))
                     .timeout(Duration.ofSeconds(10))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
@@ -393,31 +450,45 @@ public class MovieApiClient {
 
         try {
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(BASE_URL + "/api/rooms/"
+            HttpRequest request = authorizedBuilder()
+                    .uri(URI.create(BASE_URL + "/api/v2/rooms/"
                             + roomCode
                             + "/recommendations/MovieRoulette"))
                     .timeout(Duration.ofSeconds(10))
-                    .GET()
+                    .POST(HttpRequest.BodyPublishers.noBody())
                     .build();
 
-            HttpResponse<String> response = client.send(request,
+            HttpResponse<String> response = client.send(
+                    request,
                     HttpResponse.BodyHandlers.ofString(
-                            StandardCharsets.UTF_8));
+                            StandardCharsets.UTF_8
+                    )
+            );
 
             if (response.statusCode() != 200) {
-                System.out.println("Nepavyko gauti rekomendaciju. HTTP: " + response.statusCode());
+
+                System.out.println(
+                        "Nepavyko gauti rekomendacijų. HTTP: "
+                                + response.statusCode()
+                );
+
                 return null;
             }
 
             JsonMapper mapper = JsonMapper.builder().build();
 
-            return mapper.readValue(response.body(), new TypeReference<Movie>() {});
+            return mapper.readValue(
+                    response.body(),
+                    new TypeReference<Movie>() {}
+            );
 
         } catch (Exception e) {
+
             System.out.println(
-                    "Rekomendaciju klaida: " + e.getMessage()
+                    "Klaida gaunant grupės filmą: "
+                            + e.getMessage()
             );
+
             return null;
         }
     }

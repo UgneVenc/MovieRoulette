@@ -1,0 +1,51 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD privalomas}
+      MYSQL_DATABASE: movieroulette
+      MYSQL_USER: movieroulette
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD privalomas}
+
+    volumes:
+      - mysql_data_iii:/var/lib/mysql
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysql -u"$${MYSQL_USER}" -p"$${MYSQL_PASSWORD}" "$${MYSQL_DATABASE}" -e "SELECT 1" >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 25
+      start_period: 30s
+
+    restart: unless-stopped
+
+  app:
+    build: .
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      SPRING_PROFILES_ACTIVE: saas,dev
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/movieroulette?useUnicode=true&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: movieroulette
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD privalomas}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      MOVIE_DEMO_PASSWORD: ${MOVIE_DEMO_PASSWORD:?MOVIE_DEMO_PASSWORD privalomas}
+      MOVIE_PERF_USERS: ${MOVIE_PERF_USERS:-true}
+      SERVER_PORT: 8080
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    restart: unless-stopped
+
+volumes:
+  mysql_data_iii:
